@@ -1,5 +1,6 @@
 import './style.css';
-import { makeDemoMetadata, metadataFields, metadataFromPageInfo, type PopupState, type PageInfo } from './model';
+import { makeDemoMetadata, metadataFields, metadataFromPageInfo, type PopupState } from './model';
+import { CAPTURE_REQUEST, isCaptureResponse } from '../content/messages';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Popup mount point missing');
@@ -31,7 +32,7 @@ if (!status || !details || !demoButton || !inspectButton || !errorButton) {
 const controls = [demoButton, inspectButton, errorButton];
 let requestId = 0;
 
-function render(state: PopupState): void {
+function render(state: PopupState, captureInfo?: string): void {
   if (!status || !details) return;
   status.replaceChildren();
   details.replaceChildren();
@@ -63,6 +64,11 @@ function render(state: PopupState): void {
       list.append(label, value);
     }
     details.append(list);
+    if (captureInfo) {
+      const info = document.createElement('p');
+      info.textContent = captureInfo;
+      details.append(info);
+    }
   }
   if (state.status !== 'error') status.classList.remove('error');
   status.append(heading, message);
@@ -74,28 +80,32 @@ function nextRequest(): number {
 }
 
 demoButton.addEventListener('click', () => {
-  nextRequest();
+  const current = nextRequest();
   render({ status: 'loading', message: 'Preparing sample citation…' });
-  // A microtask allows the loading state to be rendered before the result.
-  queueMicrotask(() => render({ status: 'result', metadata: makeDemoMetadata(), source: 'demo' }));
+  queueMicrotask(() => {
+    if (current === requestId) render({ status: 'result', metadata: makeDemoMetadata(), source: 'demo' });
+  });
 });
 
 inspectButton.addEventListener('click', async () => {
   const current = nextRequest();
-  render({ status: 'loading', message: 'Reading current page…' });
+  render({ status: 'loading', message: 'Reading page HTML through the service worker…' });
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) throw new Error('No active tab is available.');
-    const responses = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: (): PageInfo => ({ title: document.title, url: location.href }),
+    if (tab?.id === undefined) throw new Error('No active tab is available.');
+    const response: unknown = await chrome.runtime.sendMessage({
+      type: CAPTURE_REQUEST,
+      requestId: `capture-${Date.now()}-${current}`,
+      tabId: tab.id,
     });
     if (current !== requestId) return;
-    const page = responses[0]?.result;
-    if (!page || typeof page.title !== 'string' || typeof page.url !== 'string') {
-      throw new Error('The page did not return title and URL.');
-    }
-    render({ status: 'result', metadata: metadataFromPageInfo(page), source: 'page' });
+    if (!isCaptureResponse(response)) throw new Error('Invalid response from the service worker.');
+    if (!response.ok) throw new Error(response.error);
+    const snapshot = response.snapshot;
+    render(
+      { status: 'result', metadata: metadataFromPageInfo(snapshot), source: 'page' },
+      `HTML captured: ${snapshot.html.length} characters${snapshot.truncated ? ' (truncated)' : ''}.`,
+    );
   } catch (error) {
     if (current === requestId) render({
       status: 'error',

@@ -1,4 +1,7 @@
-// MV3 service worker entry. Background tasks will be added incrementally.
+import { registerCaptureMessaging } from './capture';
+
 chrome.runtime.onInstalled.addListener(() => {
   console.info('BibItNow MV3 installed');
 });
+
+registerCaptureMessaging();
