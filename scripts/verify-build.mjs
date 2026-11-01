@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { resolve } from 'node:path';
 
 const out = resolve('dist');
 const manifestPath = resolve(out, 'manifest.json');
