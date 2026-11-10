@@ -18,4 +18,5 @@ button:disabled { opacity: .6; cursor: wait; }
 #details dt, #details dd { margin: 0; border-bottom: 1px solid #edf0f4; padding: 8px 0; overflow-wrap: anywhere; }
 #details dt { color: #5d6876; }
 #details dd { padding-left: 8px; }
+#details pre { margin: 12px 0; padding: 10px; border-radius: 8px; background: #f5f7fa; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 footer { border-top: 1px solid #edf0f4; margin-top: 14px; padding-top: 11px; font-size: 12px; }
