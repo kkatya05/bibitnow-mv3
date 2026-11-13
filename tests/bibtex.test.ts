@@ -50,6 +50,14 @@ describe('makeKey', () => {
       'petrov2024parsingb',
     ]);
   });
+  it('continues with multi-letter suffixes after z', () => {
+    const taken = new Set<string>([
+      'petrov2024parsing',
+      ...'abcdefghijklmnopqrstuvwxyz'.split('').map((s) => `petrov2024parsing${s}`),
+    ]);
+    expect(makeKey(base, taken)).toBe('petrov2024parsingaa');
+    expect(makeKey(base, taken)).toBe('petrov2024parsingab');
+  });
 });
 
 describe('escaping', () => {
@@ -86,10 +94,29 @@ describe('toBibtex', () => {
   volume = {3},
   number = {2},
   pages = {1--9},
-  doi = {10.1000/x_y},
+  doi = {10.1000/x\\_y},
   url = {https://example.org}
 }`,
     );
+  });
+  it('escapes every free-text field, including identifiers and URLs', () => {
+    const result = toBibtex({
+      ...base,
+      authors: ['O’Neil & Smith'],
+      volume: '12_3',
+      issue: '2% special',
+      pages: '1_2–9&10',
+      publisher: 'Research & Development',
+      doi: '10.1000/a_b%20c',
+      url: 'https://example.org/a_b?x=1&y=2',
+    });
+    expect(result).toContain('author = {O’Neil \\& Smith}');
+    expect(result).toContain('volume = {12\\_3}');
+    expect(result).toContain('number = {2\\% special}');
+    expect(result).toContain('pages = {1\\_2--9\\&10}');
+    expect(result).toContain('publisher = {Research \\& Development}');
+    expect(result).toContain('doi = {10.1000/a\\_b\\%20c}');
+    expect(result).toContain('url = {https://example.org/a\\_b?x=1\\&y=2}');
   });
   it('skips empty fields and defaults to @misc', () => {
     expect(toBibtex({ title: 'T', authors: [] })).toBe(
