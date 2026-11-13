@@ -1,6 +1,8 @@
 import './style.css';
-import { makeDemoMetadata, metadataFields, metadataFromPageInfo, type PopupState } from './model';
+import { makeDemoMetadata, metadataFields, type PopupState } from './model';
 import { CAPTURE_REQUEST, isCaptureResponse } from '../content/messages';
+import { extractFromHtml } from '../core/extractors';
+import { toBibtex } from '../core/formatters/bibtex';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Popup mount point missing');
@@ -54,7 +56,7 @@ function render(state: PopupState, captureInfo?: string): void {
     heading.textContent = 'Result';
     message.textContent = state.source === 'demo'
       ? 'Demo data — not extracted from a real article.'
-      : 'Page title and URL only. Full bibliographic extraction is not implemented.';
+      : 'Extracted from page meta tags and JSON-LD. Check the fields before use.';
     const list = document.createElement('dl');
     for (const field of metadataFields(state.metadata)) {
       const label = document.createElement('dt');
@@ -63,7 +65,9 @@ function render(state: PopupState, captureInfo?: string): void {
       value.textContent = field.value || '—';
       list.append(label, value);
     }
-    details.append(list);
+    const bibtex = document.createElement('pre');
+    bibtex.textContent = toBibtex(state.metadata);
+    details.append(list, bibtex);
     if (captureInfo) {
       const info = document.createElement('p');
       info.textContent = captureInfo;
@@ -103,7 +107,7 @@ inspectButton.addEventListener('click', async () => {
     if (!response.ok) throw new Error(response.error);
     const snapshot = response.snapshot;
     render(
-      { status: 'result', metadata: metadataFromPageInfo(snapshot), source: 'page' },
+      { status: 'result', metadata: extractFromHtml(snapshot.html, snapshot.url), source: 'page' },
       `HTML captured: ${snapshot.html.length} characters${snapshot.truncated ? ' (truncated)' : ''}.`,
     );
   } catch (error) {
