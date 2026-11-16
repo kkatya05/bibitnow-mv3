@@ -3,6 +3,9 @@ import { makeDemoMetadata, metadataFields, type PopupState } from './model';
 import { CAPTURE_REQUEST, isCaptureResponse } from '../content/messages';
 import { extractFromHtml } from '../core/extractors';
 import { toBibtex } from '../core/formatters/bibtex';
+import { listRecords, saveRecord, deleteRecord, type SavedRecord } from '../core/storage';
+import { buildBibExport } from '../core/bib-export';
+import type { Metadata } from '../core/types';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Popup mount point missing');
@@ -19,6 +22,13 @@ app.innerHTML = `
   </nav>
   <section id="status" role="status" aria-live="polite"></section>
   <section id="details" aria-label="Citation fields"></section>
+  <div class="save-controls"><button id="save" type="button" disabled>Save citation</button></div>
+  <section id="saved" aria-label="Saved citations">
+    <h2>Saved citations <span id="record-count">(0)</span></h2>
+    <p id="storage-message" role="status"></p>
+    <ul id="record-list"></ul>
+    <button id="export" type="button" disabled>Download .bib</button>
+  </section>
   <footer>This is a UI prototype. Citation parsing and export are not implemented yet.</footer>
 `;
 
@@ -31,7 +41,71 @@ if (!status || !details || !demoButton || !inspectButton || !errorButton) {
   throw new Error('Popup controls are missing');
 }
 
+const saveButton = document.querySelector<HTMLButtonElement>('#save');
+const exportButton = document.querySelector<HTMLButtonElement>('#export');
+const recordList = document.querySelector<HTMLUListElement>('#record-list');
+const countLabel = document.querySelector<HTMLElement>('#record-count');
+const storageMessage = document.querySelector<HTMLElement>('#storage-message');
+if (!saveButton || !exportButton || !recordList || !countLabel || !storageMessage) {
+  throw new Error('Citation storage controls are missing');
+}
+
 const controls = [demoButton, inspectButton, errorButton];
+let displayedMetadata: Metadata | null = null;
+let savedRecords: SavedRecord[] = [];
+let busyStorage = false;
+
+function showStorageMessage(message: string): void {
+  if (storageMessage) storageMessage.textContent = message;
+}
+
+function updateStorageControls(): void {
+  if (saveButton) saveButton.disabled = busyStorage || !displayedMetadata?.title.trim();
+  if (exportButton) exportButton.disabled = busyStorage || savedRecords.length === 0;
+}
+
+function renderSavedRecords(): void {
+  if (!recordList || !countLabel) return;
+  countLabel.textContent = `(${savedRecords.length})`;
+  recordList.replaceChildren();
+  for (const record of savedRecords) {
+    const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = record.metadata.title;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'Delete';
+    remove.className = 'secondary remove';
+    remove.disabled = busyStorage;
+    remove.setAttribute('aria-label', `Delete ${record.metadata.title}`);
+    remove.addEventListener('click', () => { void removeSavedRecord(record.id); });
+    item.append(label, remove);
+    recordList.append(item);
+  }
+  updateStorageControls();
+}
+
+async function refreshSavedRecords(): Promise<void> {
+  savedRecords = await listRecords();
+  renderSavedRecords();
+}
+
+async function removeSavedRecord(id: string): Promise<void> {
+  if (busyStorage) return;
+  busyStorage = true;
+  renderSavedRecords();
+  try {
+    await deleteRecord(id);
+    await refreshSavedRecords();
+    showStorageMessage('Citation deleted.');
+  } catch (error) {
+    showStorageMessage(`Could not delete citation: ${String(error)}`);
+  } finally {
+    busyStorage = false;
+    renderSavedRecords();
+  }
+}
+
 let requestId = 0;
 
 function render(state: PopupState, captureInfo?: string): void {
@@ -39,6 +113,8 @@ function render(state: PopupState, captureInfo?: string): void {
   status.replaceChildren();
   details.replaceChildren();
   for (const button of controls) button.disabled = state.status === 'loading';
+  displayedMetadata = state.status === 'result' ? state.metadata : null;
+  updateStorageControls();
 
   const heading = document.createElement('strong');
   const message = document.createElement('p');
@@ -124,3 +200,62 @@ errorButton.addEventListener('click', () => {
 });
 
 render({ status: 'idle' });
+
+
+saveButton.addEventListener('click', async () => {
+  if (busyStorage || !displayedMetadata?.title.trim()) return;
+  const metadata = displayedMetadata;
+  busyStorage = true;
+  renderSavedRecords();
+  try {
+    await saveRecord(metadata);
+    await refreshSavedRecords();
+    showStorageMessage('Citation saved locally.');
+  } catch (error) {
+    showStorageMessage(`Could not save citation: ${String(error)}`);
+  } finally {
+    busyStorage = false;
+    renderSavedRecords();
+  }
+});
+
+exportButton.addEventListener('click', async () => {
+  if (busyStorage) return;
+  busyStorage = true;
+  renderSavedRecords();
+  try {
+    await refreshSavedRecords();
+    const result = buildBibExport(savedRecords);
+    if (!result.count) {
+      showStorageMessage('No citations to export.');
+      return;
+    }
+    const blob = new Blob([result.content], { type: 'application/x-bibtex;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    try {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'references.bib';
+      link.style.display = 'none';
+      document.body.append(link);
+      link.click();
+      link.remove();
+    } finally {
+      // Keep the blob URL alive while Chrome starts the download.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+    const warning = result.duplicateKeys.length
+      ? ` Warning: ${result.duplicateKeys.length} duplicate citation key(s) were given unique suffixes (${result.duplicateKeys.join(', ')}).`
+      : '';
+    showStorageMessage(`Exported ${result.count} citation(s).${warning}`);
+  } catch (error) {
+    showStorageMessage(`Could not export citations: ${String(error)}`);
+  } finally {
+    busyStorage = false;
+    renderSavedRecords();
+  }
+});
+
+void refreshSavedRecords().catch((error: unknown) => {
+  showStorageMessage(`Could not read saved citations: ${String(error)}`);
+});
