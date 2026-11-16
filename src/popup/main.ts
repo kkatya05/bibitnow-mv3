@@ -29,7 +29,7 @@ app.innerHTML = `
     <ul id="record-list"></ul>
     <button id="export" type="button" disabled>Download .bib</button>
   </section>
-  <footer>This is a UI prototype. Citation parsing and export are not implemented yet.</footer>
+  <footer>Bibliography is stored locally in this browser. Review extracted fields before export.</footer>
 `;
 
 const status = document.querySelector<HTMLElement>('#status');
