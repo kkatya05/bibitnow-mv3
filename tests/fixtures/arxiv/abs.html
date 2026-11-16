@@ -1,0 +1,77 @@
+{
+  "$comment": "Fixture manifest for offline Vitest runs. No network calls, no personal data.",
+  "fixtures": [
+    {
+      "id": "arxiv/abs",
+      "source": "arXiv",
+      "pageType": "abstract",
+      "canonicalUrl": "https://arxiv.org/abs/1706.03762",
+      "savedAt": "2026-11-16",
+      "notes": "citation_author is in 'Last, First' form. citation_date may contain only year-month.",
+      "knownLimitations": ["arXiv may omit citation_journal_title for preprints"]
+    },
+    {
+      "id": "ieee/article",
+      "source": "IEEE Xplore",
+      "pageType": "article",
+      "canonicalUrl": "https://ieeexplore.ieee.org/document/6215021",
+      "savedAt": "2026-11-16",
+      "notes": "Uses citation_firstpage / citation_lastpage; citation_date may be 'Jan. 2013'.",
+      "knownLimitations": ["Author tags historically appeared as citation_authors (plural) in some versions"]
+    },
+    {
+      "id": "acm/article",
+      "source": "ACM Digital Library",
+      "pageType": "article",
+      "canonicalUrl": "https://dl.acm.org/doi/10.1145/3571884.3603755",
+      "savedAt": "2026-11-16",
+      "notes": "Standard Highwire citation_* tags; doi field is authoritative.",
+      "knownLimitations": ["Some ACM pages expose citation_publication_date instead of citation_date"]
+    },
+    {
+      "id": "springer/article",
+      "source": "SpringerLink",
+      "pageType": "article",
+      "canonicalUrl": "https://link.springer.com/article/10.1006/bulm.1999.0141",
+      "savedAt": "2026-11-16",
+      "notes": "Real <head> includes duplicated dc.creator and citation_author blocks (this is normal).",
+      "knownLimitations": ["dc.creator duplicates citation_author; parser must de-duplicate authors"]
+    },
+    {
+      "id": "sciencedirect/article",
+      "source": "ScienceDirect",
+      "pageType": "article",
+      "canonicalUrl": "https://www.sciencedirect.com/science/article/pii/S2590238519304102",
+      "savedAt": "2026-11-16",
+      "notes": "Elsevier Highwire tags; citation_pii is present but not part of Metadata.",
+      "knownLimitations": ["citation_pdf_url contains query parameters that must not leak into expected.json"]
+    },
+    {
+      "id": "google-scholar/article",
+      "source": "Google Scholar",
+      "pageType": "article",
+      "canonicalUrl": "https://scholar.google.com/citations?user=example",
+      "savedAt": "2026-11-16",
+      "notes": "Minimal Highwire set: title, author, publication_date, journal, volume, pages, doi.",
+      "knownLimitations": ["Google Scholar pages may not expose citation_firstpage / lastpage consistently"]
+    },
+    {
+      "id": "jsonld/article",
+      "source": "Generic JSON-LD (schema.org ScholarlyArticle)",
+      "pageType": "jsonld",
+      "canonicalUrl": "https://example.org/jsonld-paper",
+      "savedAt": "2026-11-16",
+      "notes": "No citation_* meta tags; extraction must rely on JSON-LD @graph.",
+      "knownLimitations": ["Requires DOMParser + JSON.parse; no external fetch"]
+    },
+    {
+      "id": "incomplete/minimal",
+      "source": "Hand-crafted incomplete page",
+      "pageType": "minimal",
+      "canonicalUrl": "https://example.org/minimal",
+      "savedAt": "2026-11-16",
+      "notes": "Only <title> and one citation_author; all other fields intentionally absent.",
+      "knownLimitations": ["Tests fallback to <title> and empty authors array"]
+    }
+  ]
+}
