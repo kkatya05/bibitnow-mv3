@@ -20,3 +20,14 @@ button:disabled { opacity: .6; cursor: wait; }
 #details dd { padding-left: 8px; }
 #details pre { margin: 12px 0; padding: 10px; border-radius: 8px; background: #f5f7fa; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 footer { border-top: 1px solid #edf0f4; margin-top: 14px; padding-top: 11px; font-size: 12px; }
+
+.save-controls { margin-top: 12px; }
+#saved { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e4e8ee; }
+#saved h2 { font-size: 15px; margin: 0 0 8px; }
+#record-count { font-weight: normal; color: #5d6876; }
+#storage-message { margin: 7px 0; color: #596679; overflow-wrap: anywhere; }
+#record-list { list-style: none; padding: 0; margin: 8px 0 12px; max-height: 160px; overflow-y: auto; }
+#record-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #edf0f4; padding: 7px 0; }
+#record-list li span { min-width: 0; overflow-wrap: anywhere; }
+#record-list button.remove { flex-shrink: 0; padding: 4px 8px; }
+#details pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 230px; overflow-y: auto; background: #f3f5f8; border-radius: 6px; padding: 9px; }
