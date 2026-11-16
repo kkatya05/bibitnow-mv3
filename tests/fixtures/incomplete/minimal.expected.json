@@ -1,0 +1,12 @@
+{
+  "title": "Just a page",
+  "authors": ["Jane Doe"],
+  "year": null,
+  "journal": null,
+  "booktitle": null,
+  "volume": null,
+  "pages": null,
+  "doi": null,
+  "url": "https://example.org/minimal",
+  "type": "misc"
+}

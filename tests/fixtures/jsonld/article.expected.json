@@ -1,0 +1,11 @@
+{
+  "title": "Attention Is All You Need",
+  "authors": ["Ashish Vaswani", "Noam Shazeer"],
+  "year": 2017,
+  "journal": "NeurIPS",
+  "volume": "30",
+  "pages": "5998–6008",
+  "doi": "10.5555/3295222.3295349",
+  "url": "https://example.org/jsonld-paper",
+  "type": "article"
+}
