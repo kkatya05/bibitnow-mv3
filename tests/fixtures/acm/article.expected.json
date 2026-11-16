@@ -1,0 +1,11 @@
+{
+  "title": "Sinkhorn Distances: Lightspeed Computation of Optimal Transport",
+  "authors": ["Marco Cuturi"],
+  "year": 2013,
+  "journal": "Advances in Neural Information Processing Systems",
+  "volume": "26",
+  "pages": "2292–2300",
+  "doi": "10.1145/3571884.3603755",
+  "url": "https://dl.acm.org/doi/10.1145/3571884.3603755",
+  "type": "article"
+}
