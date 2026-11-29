@@ -212,9 +212,13 @@ export function fromSiteAdapter(doc: Document, url: string): Partial<Metadata> {
   };
 
   const title = values('title', adapter.selectors?.title)[0];
+  const authorMetaOrSelectors = values('authors', adapter.selectors?.authors);
   const authorValues =
-    values('authors', adapter.selectors?.authors) ??
-    (adapter.id === 'google-scholar' ? scholarDetails(doc, 'authors') : []);
+    authorMetaOrSelectors.length > 0
+      ? authorMetaOrSelectors
+      : adapter.id === 'google-scholar'
+        ? scholarDetails(doc, 'authors')
+        : [];
   const authors = authorValues
     .flatMap((value) => (value.includes(';') ? value.split(';') : [value]))
     .map((value) =>
