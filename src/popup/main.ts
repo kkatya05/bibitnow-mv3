@@ -183,8 +183,13 @@ inspectButton.addEventListener('click', async () => {
     if (!response.ok) throw new Error(response.error);
     const snapshot = response.snapshot;
     render(
-      { status: 'result', metadata: extractFromHtml(snapshot.html, snapshot.url), source: 'page' },
-      `HTML captured: ${snapshot.html.length} characters${snapshot.truncated ? ' (truncated)' : ''}.`,
+      {
+        status: 'result',
+        metadata: extractFromHtml(snapshot.metadataHtml ?? snapshot.html, snapshot.metadataUrl ?? snapshot.url),
+        source: 'page',
+      },
+      `HTML captured: ${snapshot.html.length} characters${snapshot.truncated ? ' (truncated)' : ''}.` +
+        (snapshot.metadataHtml ? ' Citation metadata read from the arXiv abstract page.' : ''),
     );
   } catch (error) {
     if (current === requestId) render({
