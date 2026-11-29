@@ -98,6 +98,20 @@ describe('site adapter registry', () => {
     });
   });
 
+  it('reads Google Scholar detail rows when citation meta tags are absent', () => {
+    const doc = new DOMParser().parseFromString(
+      '<div id="gsc_oci_title">A Scholar paper</div><div class="row"><div class="gsc_oci_field">Authors</div><div class="gsc_oci_value">Doe, Jane; Smith, John</div></div><div class="row"><div class="gsc_oci_field">Publication date</div><div class="gsc_oci_value">2021</div></div><div class="row"><div class="gsc_oci_field">Journal</div><div class="gsc_oci_value">Journal of Tests</div></div>',
+      'text/html',
+    );
+    expect(fromSiteAdapter(doc, 'https://scholar.google.com/citations?user=test')).toMatchObject({
+      title: 'A Scholar paper',
+      authors: ['Jane Doe', 'John Smith'],
+      year: 2021,
+      journal: 'Journal of Tests',
+      type: 'article',
+    });
+  });
+
   it('does not apply publisher rules to unrelated hosts', () => {
     const doc = new DOMParser().parseFromString('<h1>Title</h1>', 'text/html');
     expect(fromSiteAdapter(doc, 'https://example.org/paper')).toEqual({});
