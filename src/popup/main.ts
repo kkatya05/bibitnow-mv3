@@ -11,7 +11,7 @@ const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Popup mount point missing');
 
 app.innerHTML = `
-  <header class="topbar"><div><span class="brand-mark">B</span><span class="brand-name">BibItNow!</span><p>Citations from the current page</p></div><button id="inspect" type="button" class="secondary icon-action" title="Refresh citation">↻ Refresh</button></header>
+  <header class="topbar"><div><span class="brand-mark">B</span><span class="brand-name">BibItNow!</span><p>Citations from the current page</p></div><div class="topbar-actions"><button id="inspect" type="button" class="secondary icon-action" title="Refresh citation">↻ Refresh</button><button id="open-settings" type="button" class="secondary icon-action" title="Open settings" aria-label="Open settings">⚙ Settings</button></div></header>
   <section id="status" role="status" aria-live="polite"></section>
   <section class="citation-workspace" aria-label="Current citation">
     <div class="format-heading"><label for="citation-format">Citation format</label><select id="citation-format" aria-label="Citation format"><option value="bibtex">BibTeX</option><option value="ris">RIS</option><option value="endnote">EndNote</option></select></div>
@@ -28,6 +28,7 @@ const status = document.querySelector<HTMLElement>('#status');
 const details = document.querySelector<HTMLElement>('#details');
 const demoButton = document.querySelector<HTMLButtonElement>('#demo');
 const inspectButton = document.querySelector<HTMLButtonElement>('#inspect');
+const settingsButton = document.querySelector<HTMLButtonElement>('#open-settings');
 const errorButton = document.querySelector<HTMLButtonElement>('#error');
 if (!status || !details || !demoButton || !inspectButton || !errorButton) {
   throw new Error('Popup controls are missing');
@@ -358,4 +359,10 @@ void chrome.storage.local.get(formatStorageKey).then((prefs) => {
 }).finally(() => {
   // Open the extension and immediately inspect the active page.
   inspectButton.click();
+});
+
+settingsButton?.addEventListener('click', () => {
+  void chrome.runtime.openOptionsPage().catch((error: unknown) => {
+    showStorageMessage(`Could not open settings: ${String(error)}`);
+  });
 });
