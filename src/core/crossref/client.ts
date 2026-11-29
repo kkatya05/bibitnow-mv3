@@ -1,4 +1,4 @@
-import type { CrossrefApiResponse, CrossrefResult, CrossrefWork } from './types';
+import type { CrossrefApiResponse, CrossrefResult } from './types';
 
 const CROSSREF_API_BASE = 'https://api.crossref.org/works';
 const DEFAULT_TIMEOUT_MS = 10_000;
