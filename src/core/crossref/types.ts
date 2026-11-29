@@ -1,4 +1,4 @@
-import type { CitationType, Metadata } from '../types';
+import type { Metadata } from '../types';
 
 export interface CrossrefAuthor {
   given?: string;
