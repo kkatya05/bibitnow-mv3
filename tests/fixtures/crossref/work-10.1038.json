@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "message": {
+    "DOI": "10.1038/nature12373",
+    "title": ["Nanometre-scale thermometry in a living cell"],
+    "author": [
+      { "given": "G.", "family": "Kucsko" },
+      { "given": "P. C.", "family": "Maurer" }
+    ],
+    "container-title": ["Nature"],
+    "volume": "500",
+    "issue": "7460",
+    "page": "54-58",
+    "publisher": "Springer Science and Business Media LLC",
+    "type": "journal-article",
+    "URL": "https://www.nature.com/articles/nature12373",
+    "issued": { "date-parts": [[2013, 7, 31]] }
+  }
+}
