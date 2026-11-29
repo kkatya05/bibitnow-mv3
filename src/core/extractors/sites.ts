@@ -241,6 +241,8 @@ export function fromSiteAdapter(doc: Document, url: string): Partial<Metadata> {
   const canonical =
     doc.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
   const rawUrl = values('url')[0];
+  const canonicalDoi =
+    adapter.id === 'springer' ? doiOf(canonical ?? '') : undefined;
 
   return defined({
     title,
@@ -260,7 +262,7 @@ export function fromSiteAdapter(doc: Document, url: string): Partial<Metadata> {
     pages:
       firstPage && (lastPage ? `${firstPage}–${lastPage}` : firstPage),
     publisher: values('publisher')[0],
-    doi: doiOf(values('doi')[0]),
+    doi: doiOf(values('doi')[0]) ?? canonicalDoi,
     url: rawUrl ?? canonical,
     type: 'article' as const,
   });
