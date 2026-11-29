@@ -180,7 +180,7 @@ function metaValues(doc: Document, names: readonly string[]): string[] {
 function selectedText(doc: Document, selectors: readonly string[] = []): string[] {
   for (const selector of selectors) {
     const values = Array.from(doc.querySelectorAll(selector))
-      .map((node) => node.textContent?.replace(/\\s+/g, ' ').trim() ?? '')
+      .map((node) => node.textContent?.replace(/\s+/g, ' ').trim() ?? '')
       .filter(Boolean);
     if (values.length) return values;
   }
@@ -222,7 +222,7 @@ export function fromSiteAdapter(doc: Document, url: string): Partial<Metadata> {
   const authors = authorValues
     .flatMap((value) => (value.includes(';') ? value.split(';') : [value]))
     .map((value) =>
-      adapter.id === 'arxiv' ? value.replace(/^authors?:\\s*/i, '') : value,
+      adapter.id === 'arxiv' ? value.replace(/^authors?:\s*/i, '') : value,
     )
     .map(normalizeAuthor)
     .filter(Boolean);
