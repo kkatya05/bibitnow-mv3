@@ -1,0 +1,135 @@
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { fetchCrossrefWork, normalizeDoi } from '../src/core/crossref/client';
+import { enrichMetadata } from '../src/core/crossref/enrich';
+import type { CrossrefWork } from '../src/core/crossref/types';
+import type { Metadata } from '../src/core/types';
+
+const work: CrossrefWork = {
+  DOI: '10.1038/nature12373',
+  title: ['Nanometre-scale thermometry in a living cell'],
+  author: [
+    { given: 'G.', family: 'Kucsko' },
+    { given: 'P. C.', family: 'Maurer' },
+  ],
+  'container-title': ['Nature'],
+  volume: '500',
+  issue: '7460',
+  page: '54-58',
+  publisher: 'Springer Science and Business Media LLC',
+  type: 'journal-article',
+  URL: 'https://www.nature.com/articles/nature12373',
+  issued: { 'date-parts': [[2013, 7, 31]] },
+};
+
+beforeEach(() => vi.restoreAllMocks());
+afterEach(() => vi.unstubAllGlobals());
+
+describe('normalizeDoi', () => {
+  it('accepts bare DOI and doi.org URL', () => {
+    expect(normalizeDoi('10.1038/nature12373')).toBe('10.1038/nature12373');
+    expect(normalizeDoi('https://doi.org/10.1038/nature12373')).toBe('10.1038/nature12373');
+    expect(normalizeDoi('doi:10.1038/nature12373')).toBe('10.1038/nature12373');
+  });
+  it('rejects invalid values', () => {
+    expect(normalizeDoi('not-a-doi')).toBeUndefined();
+    expect(normalizeDoi('')).toBeUndefined();
+  });
+});
+
+describe('fetchCrossrefWork', () => {
+  it('returns work on success', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: 'ok', message: work }),
+    }));
+    const result = await fetchCrossrefWork('10.1038/nature12373');
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.work.DOI).toBe('10.1038/nature12373');
+  });
+
+  it('returns not_found on 404', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    const result = await fetchCrossrefWork('10.1038/nature12373');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('not_found');
+  });
+
+  it('returns rate_limited on 429', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: { get: () => '10' },
+    }));
+    const result = await fetchCrossrefWork('10.1038/nature12373');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('rate_limited');
+  });
+
+  it('returns doi_mismatch when Crossref echoes another DOI', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: 'ok', message: { ...work, DOI: '10.9999/other' } }),
+    }));
+    const result = await fetchCrossrefWork('10.1038/nature12373');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('doi_mismatch');
+  });
+
+  it('returns timeout when the request is aborted', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((_url, init) => {
+      return new Promise((_resolve, reject) => {
+        (init as RequestInit).signal?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    }));
+
+    const result = await fetchCrossrefWork('10.1038/nature12373', { timeoutMs: 10 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('timeout');
+  });
+});
+
+describe('enrichMetadata', () => {
+  it('fills empty fields without overwriting existing ones', () => {
+    const sparse: Metadata = { title: '', authors: [], doi: '10.1038/nature12373' };
+    const { metadata, report } = enrichMetadata(sparse, work);
+    expect(metadata.title).toBe('Nanometre-scale thermometry in a living cell');
+    expect(metadata.authors).toEqual(['G. Kucsko', 'P. C. Maurer']);
+    expect(metadata.year).toBe(2013);
+    expect(metadata.journal).toBe('Nature');
+    expect(metadata.volume).toBe('500');
+    expect(metadata.issue).toBe('7460');
+    expect(metadata.pages).toBe('54–58');
+    expect(metadata.publisher).toBe('Springer Science and Business Media LLC');
+    expect(metadata.doi).toBe('10.1038/nature12373');
+    expect(metadata.url).toBe('https://www.nature.com/articles/nature12373');
+    expect(metadata.type).toBe('article');
+    expect(report.filled).toContain('title');
+    expect(report.filled).toContain('authors');
+    expect(report.conflicts).toEqual([]);
+  });
+
+  it('does not overwrite a non-empty title and reports a conflict', () => {
+    const { metadata, report } = enrichMetadata(
+      { title: 'Extracted title', authors: [], doi: '10.1038/nature12373' },
+      work,
+    );
+    expect(metadata.title).toBe('Extracted title');
+    expect(report.conflicts.some((c) => c.field === 'title')).toBe(true);
+  });
+
+  it('maps proceedings to booktitle', () => {
+    const proc: CrossrefWork = {
+      ...work,
+      type: 'proceedings-article',
+      'container-title': ['Proceedings of the 2024 Conference'],
+    };
+    const { metadata } = enrichMetadata({ title: '', authors: [] }, proc);
+    expect(metadata.booktitle).toBe('Proceedings of the 2024 Conference');
+    expect(metadata.journal).toBeUndefined();
+    expect(metadata.type).toBe('inproceedings');
+  });
+});
