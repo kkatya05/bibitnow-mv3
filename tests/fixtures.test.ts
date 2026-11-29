@@ -7,7 +7,7 @@ import { fromSiteAdapter, SITE_ADAPTERS } from '../src/core/extractors/sites';
 
 type Fixture = { id: string; source: string; canonicalUrl: string };
 const manifest = JSON.parse(
-  readFileSync(new URL('./fixtures/manifest.json', import.meta.url), 'utf8'),
+  readFileSync('tests/fixtures/manifest.json', 'utf8'),
 ) as { fixtures: Fixture[] };
 
 describe('publisher fixture regression suite', () => {
@@ -15,12 +15,12 @@ describe('publisher fixture regression suite', () => {
     '$id matches its manually curated expected metadata',
     (fixture) => {
       const html = readFileSync(
-        new URL(`./fixtures/${fixture.id}.html`, import.meta.url),
+        `tests/fixtures/${fixture.id}.html`,
         'utf8',
       );
       const expected = JSON.parse(
         readFileSync(
-          new URL(`./fixtures/${fixture.id}.expected.json`, import.meta.url),
+          `tests/fixtures/${fixture.id}.expected.json`,
           'utf8',
         ),
       ) as Record<string, unknown>;
