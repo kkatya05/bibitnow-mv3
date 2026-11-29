@@ -38,7 +38,7 @@ describe('publisher fixture regression suite', () => {
     '$id produces a usable BibTeX entry',
     (fixture) => {
       const html = readFileSync(
-        new URL(`./fixtures/${fixture.id}.html`, import.meta.url),
+        `tests/fixtures/${fixture.id}.html`,
         'utf8',
       );
       const metadata = extractFromHtml(html, fixture.canonicalUrl);
