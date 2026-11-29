@@ -11,6 +11,8 @@ export interface PageSnapshot {
   url: string;
   html: string;
   truncated: boolean;
+  metadataHtml?: string;
+  metadataUrl?: string;
 }
 
 export interface CaptureRequest {
@@ -49,7 +51,9 @@ export function isPageSnapshot(value: unknown): value is PageSnapshot {
     typeof value.title === 'string' &&
     typeof value.url === 'string' &&
     typeof value.html === 'string' &&
-    typeof value.truncated === 'boolean';
+    typeof value.truncated === 'boolean' &&
+    (value.metadataHtml === undefined || typeof value.metadataHtml === 'string') &&
+    (value.metadataUrl === undefined || typeof value.metadataUrl === 'string');
 }
 
 export function isCaptureResult(value: unknown): value is CaptureResult {
