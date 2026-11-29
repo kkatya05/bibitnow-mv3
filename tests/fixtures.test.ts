@@ -44,7 +44,7 @@ describe('publisher fixture regression suite', () => {
       const metadata = extractFromHtml(html, fixture.canonicalUrl);
       const bibtex = toBibtex(metadata);
 
-      expect(bibtex).toMatch(/^@(article|inproceedings|book|misc)\\{/);
+      expect(bibtex).toMatch(/^@(article|inproceedings|book|misc)\{/);
       expect(bibtex).toContain('title = {');
       if (metadata.authors.length) expect(bibtex).toContain('author = {');
       if (metadata.year) expect(bibtex).toContain(`year = {${metadata.year}}`);
