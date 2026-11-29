@@ -32,7 +32,7 @@ describe('citation preview formats', () => {
   });
   it('does not let untrusted line breaks inject citation fields', () => {
     expect(toRis({ ...sample, title: 'Paper\nAU  - Fake' })).toContain('TI  - Paper AU - Fake');
-    expect(toRis({ ...sample, title: 'Paper\nAU  - Fake' }).match(/AU  - /g)).toHaveLength(2);
+    expect(toRis({ ...sample, title: 'Paper\nAU  - Fake' }).match(/AU {2}- /g)).toHaveLength(2);
   });
   it('selects the matching file format and extension', () => {
     expect(formatCitation(sample, 'bibtex')).toContain('@article{');
