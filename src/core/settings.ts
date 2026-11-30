@@ -10,12 +10,14 @@ export interface ExtensionSettings {
   aiEnabled: boolean;
   aiProvider: AiProvider;
   exportFormat: CitationFormat;
+  crossrefEnabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   aiEnabled: false,
   aiProvider: 'openai',
   exportFormat: 'bibtex',
+  crossrefEnabled: true,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -33,19 +35,26 @@ export function validProvider(value: unknown): value is AiProvider {
 /** Parse legacy and missing fields without trusting stored data. */
 export function parseSettings(raw: unknown, popupFormat: unknown): ExtensionSettings {
   const values = isRecord(raw) ? raw : {};
+
   return {
     aiEnabled: values.aiEnabled === true,
-    aiProvider: validProvider(values.aiProvider) ? values.aiProvider : DEFAULT_SETTINGS.aiProvider,
+    aiProvider: validProvider(values.aiProvider)
+      ? values.aiProvider
+      : DEFAULT_SETTINGS.aiProvider,
     exportFormat: validFormat(popupFormat)
       ? popupFormat
       : validFormat(values.exportFormat)
         ? values.exportFormat
         : DEFAULT_SETTINGS.exportFormat,
+
+    // Crossref is enabled unless the user explicitly disabled it.
+    crossrefEnabled: values.crossrefEnabled !== false,
   };
 }
 
 export async function readSettings(): Promise<ExtensionSettings> {
   const saved = await chrome.storage.local.get([SETTINGS_KEY, FORMAT_KEY]);
+
   return parseSettings(saved[SETTINGS_KEY], saved[FORMAT_KEY]);
 }
 
@@ -60,14 +69,19 @@ export async function writeSettings(settings: ExtensionSettings): Promise<void> 
 /** Secret is local to this Chrome profile; it is NOT encrypted or a secure vault. */
 export async function hasStoredApiKey(): Promise<boolean> {
   const result = await chrome.storage.local.get(API_KEY_STORAGE_KEY);
-  return typeof result[API_KEY_STORAGE_KEY] === 'string' &&
-    result[API_KEY_STORAGE_KEY].trim().length > 0;
+
+  return (
+    typeof result[API_KEY_STORAGE_KEY] === 'string' &&
+    result[API_KEY_STORAGE_KEY].trim().length > 0
+  );
 }
 
 /** Never log, prefill in a form, or send this value to a remote service. */
 export async function storeApiKey(value: string): Promise<void> {
   const key = value.trim();
+
   if (!key) throw new Error('API key cannot be empty.');
+
   await chrome.storage.local.set({ [API_KEY_STORAGE_KEY]: key });
 }
 

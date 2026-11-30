@@ -4,9 +4,24 @@ export default defineManifest({
   manifest_version: 3,
   name: 'BibItNow MV3 (development)',
   version: '0.1.0',
-  description: 'Modern browser citation tools with optional future AI-assisted extraction.',
-  action: { default_popup: 'src/popup/index.html' },
-  options_ui: { page: 'src/options/index.html', open_in_tab: true },
-  background: { service_worker: 'src/background/index.ts', type: 'module' },
+  description:
+    'Modern browser citation tools with optional future AI-assisted extraction.',
+
+  action: {
+    default_popup: 'src/popup/index.html',
+  },
+
+  options_ui: {
+    page: 'src/options/index.html',
+    open_in_tab: true,
+  },
+
+  background: {
+    service_worker: 'src/background/index.ts',
+    type: 'module',
+  },
+
   permissions: ['activeTab', 'scripting', 'storage'],
+
+  host_permissions: ['https://api.crossref.org/*'],
 });
