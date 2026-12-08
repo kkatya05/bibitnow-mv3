@@ -1,3 +1,4 @@
+
 import type { CitationType } from '../../core/types';
 import type { AiMetadataCandidate, AiMetadataField } from '../types';
 
@@ -32,9 +33,22 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 
 function cleanString(value: unknown, maxLength = MAX_FIELD_LENGTH): string | null {
   if (typeof value !== 'string') return null;
-  const cleaned = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ')
+
+  const cleaned = Array.from(value, (character) => {
+    const code = character.charCodeAt(0);
+
+    const isDisallowedControl =
+      code <= 0x08 ||
+      code === 0x0b ||
+      code === 0x0c ||
+      (code >= 0x0e && code <= 0x1f);
+
+    return isDisallowedControl ? ' ' : character;
+  })
+    .join('')
     .replace(/\s+/g, ' ')
     .trim();
+
   return cleaned ? cleaned.slice(0, maxLength) : null;
 }
 
