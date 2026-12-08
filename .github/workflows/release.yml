@@ -36,10 +36,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          MANIFEST_VERSION=$(node --input-type=module -e "import manifest from './manifest.config.ts'; console.log(manifest.version)" 2>/dev/null || true)
-          if [ -z "$MANIFEST_VERSION" ]; then
-            MANIFEST_VERSION=$(grep -E "version:" manifest.config.ts | head -n 1 | sed -E "s/.*'([^']+)'.*/\\1/")
-          fi
+          MANIFEST_VERSION=$(node -e "const fs=require('fs'); const s=fs.readFileSync('manifest.config.ts','utf8'); const m=s.match(/version:\\s*'([^']+)'/); if (!m) process.exit(1); console.log(m[1])")
           if [ "$RELEASE_TAG" != "v$PACKAGE_VERSION" ]; then
             echo "Tag $RELEASE_TAG does not match package.json version $PACKAGE_VERSION"
             exit 1
