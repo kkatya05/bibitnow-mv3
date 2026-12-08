@@ -5,7 +5,7 @@ export default defineManifest({
   name: 'BibItNow MV3 (development)',
   version: '0.1.0',
   description:
-    'Modern browser citation tools with optional future AI-assisted extraction.',
+    'Modern browser citation tools with optional AI-assisted metadata recovery.',
 
   action: {
     default_popup: 'src/popup/index.html',
@@ -23,5 +23,9 @@ export default defineManifest({
 
   permissions: ['activeTab', 'scripting', 'storage'],
 
-  host_permissions: ['https://api.crossref.org/*'],
+  host_permissions: [
+    'https://api.crossref.org/*',
+    'https://api.openai.com/*',
+    'https://api.anthropic.com/*',
+  ],
 });
