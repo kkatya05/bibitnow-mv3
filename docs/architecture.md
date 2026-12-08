@@ -8,4 +8,4 @@
 - `src/ai/` — optional and consent-gated fallback
 - `tests/` — fixtures and automated checks
 
-The popup captures the page HTML, extracts metadata from meta tags and JSON-LD and shows a BibTeX preview. Storage, `.bib` export, site adapters and the AI fallback are not implemented yet.
+The popup captures an inert page snapshot, extracts metadata from meta tags, site adapters and JSON-LD, optionally enriches it through Crossref, and then runs AI fallback when title/authors/year or high-value DOI/publication venue fields remain missing and the user enabled the feature. Storage and `.bib` export are implemented. AI providers are called from the extension popup using a bounded text-only page context; AI values fill empty fields only.
