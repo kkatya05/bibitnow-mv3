@@ -19,6 +19,7 @@ import { buildBibExport } from '../core/bib-export';
 import type { Metadata } from '../core/types';
 import { readSettings } from '../core/settings';
 import { enrichWithCrossref } from '../core/crossref';
+import { extractWithAiFallback } from '../ai';
 
 const TEST_DOI = '10.1038/nature12373';
 
@@ -561,19 +562,46 @@ inspectButton.addEventListener('click', async () => {
       snapshot.metadataUrl ?? snapshot.url,
     );
 
+    // AI is opt-in and runs only when the conventional extractor found too few fields.
+    let metadata = extracted;
+    let aiInfo = '';
+
+    try {
+      const aiResult = await extractWithAiFallback(
+        extracted,
+        snapshot.metadataHtml ?? snapshot.html,
+        snapshot.metadataUrl ?? snapshot.url,
+      );
+
+      metadata = aiResult.metadata;
+
+      if (aiResult.status === 'used') {
+        aiInfo =
+          `AI fallback used. AI-generated fields: ${aiResult.addedFields.join(', ') || 'none'}. Verify them before citing.`;
+      } else if (aiResult.status === 'missing-key') {
+        aiInfo =
+          'AI fallback is enabled, but no API key is saved. Add your key in Settings.';
+      } else if (aiResult.status === 'failed') {
+        aiInfo =
+          `AI fallback was not completed: ${aiResult.error}. Original extraction retained.`;
+      }
+    } catch {
+      // AI failure must never discard ordinary extracted metadata.
+      aiInfo = 'AI fallback failed. Original extraction retained.';
+    }
+
     // Keep the popup responsive while Crossref is being queried.
     render({
       status: 'loading',
-      message: extracted.doi
+      message: metadata.doi
         ? 'Citation extracted. Checking Crossref metadata…'
         : 'Citation extracted. No DOI found; skipping Crossref…',
     });
 
-    let metadata = extracted;
     let crossrefInfo = '';
 
     try {
-      const enriched = await enrichPageMetadata(extracted);
+      const enriched = await enrichPageMetadata(metadata);
 
       metadata = enriched.metadata;
       crossrefInfo = enriched.info;
@@ -591,7 +619,7 @@ inspectButton.addEventListener('click', async () => {
       (snapshot.metadataHtml
         ? ' Citation metadata read from the arXiv abstract page.'
         : '') +
-      ` ${crossrefInfo}`;
+      ` ${aiInfo} ${crossrefInfo}`;
 
     render(
       {
