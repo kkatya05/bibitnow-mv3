@@ -64,11 +64,12 @@ app.innerHTML = `
     <div class="section-title">
       <div class="title-row">
         <h2>AI-assisted extraction</h2>
-        <span class="coming-soon">Not connected yet</span>
+        <span class="coming-soon">Optional external AI</span>
       </div>
       <p>
-        These are preferences for the future AI module.
-        Changing them does not enable AI requests today.
+        When enabled, AI is called only if ordinary extraction is incomplete.
+        Cleaned page text (up to 5,000 characters) is sent to your selected
+        provider. Do not enable this if you do not want page text shared externally.
       </p>
     </div>
 
@@ -76,7 +77,8 @@ app.innerHTML = `
       <span>
         <strong>Enable AI fallback</strong>
         <small>
-          Preference for future metadata recovery when ordinary extraction is incomplete
+          Sends up to 5,000 characters of cleaned page text to the selected
+          AI provider to recover missing citation fields
         </small>
       </span>
       <input id="ai-enabled" type="checkbox" />
@@ -113,8 +115,9 @@ app.innerHTML = `
     </p>
 
     <p class="hint">
-      When the AI module is implemented, it must ask for permission before
-      transmitting article content to an external provider.
+      Enabling AI fallback is your opt-in to transmit cleaned page text to the
+      selected provider. Your API key is sent only to that provider and is
+      never sent to Crossref. Page text and keys are not written to extension logs.
     </p>
   </section>
 
@@ -242,7 +245,7 @@ saveKey.addEventListener('click', async () => {
     await refreshKeyState();
 
     showFeedback(
-      'API key saved locally. AI requests are still not implemented.',
+      'API key saved locally. AI fallback is ready. Enable it and save preferences to use it for incomplete citations.',
     );
   } catch (error) {
     showFeedback(`Could not save API key: ${String(error)}`, true);
