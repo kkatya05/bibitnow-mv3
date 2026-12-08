@@ -1,3 +1,4 @@
+
 import type { Metadata } from '../types';
 import { defined, doiOf, normalizeAuthor, yearOf } from './common';
 
@@ -264,6 +265,8 @@ export function fromSiteAdapter(doc: Document, url: string): Partial<Metadata> {
     publisher: values('publisher')[0],
     doi: doiOf(values('doi')[0]) ?? canonicalDoi,
     url: rawUrl ?? canonical,
-    type: 'article' as const,
+    // An arXiv page identifies a repository preprint, not necessarily a journal article.
+    // Leave its type generic so AI/Crossref enrichment can refine it to article or inproceedings.
+    type: adapter.id === 'arxiv' ? ('misc' as const) : ('article' as const),
   });
 }

@@ -17,7 +17,8 @@ import {
 } from '../core/storage';
 import { buildBibExport } from '../core/bib-export';
 import type { Metadata } from '../core/types';
-import { readSettings } from '../core/settings';
+import { readSettings, readStoredApiKey } from '../core/settings';
+import { getAiFallbackMissingTargets, runAiFallback } from '../ai/service';
 import { enrichWithCrossref } from '../core/crossref';
 
 const TEST_DOI = '10.1038/nature12373';
@@ -329,7 +330,7 @@ function render(state: PopupState, captureInfo?: string): void {
     message.textContent =
       state.source === 'demo'
         ? 'Demo data — not extracted from a real article.'
-        : 'Extracted from page meta tags and JSON-LD. Check the fields before use.';
+        : 'Extracted from page metadata. AI fallback may have completed missing fields; check the result before use.';
 
     const list = document.createElement('dl');
 
@@ -442,6 +443,58 @@ async function enrichPageMetadata(
       result.report.conflicts,
     ),
   };
+}
+
+/**
+ * Recover missing required citation fields with AI only when the feature is
+ * enabled. The captured page is reduced to a bounded text excerpt before it
+ * is sent; all original non-empty fields remain authoritative.
+ */
+async function applyAiFallback(
+  metadata: Metadata,
+  snapshot: { html: string; title: string; url: string; metadataHtml?: string; metadataUrl?: string },
+): Promise<{ metadata: Metadata; info: string }> {
+  const settings = await readSettings();
+
+  if (!settings.aiEnabled) {
+    return { metadata, info: 'AI fallback is disabled in Settings; no AI request was sent.' };
+  }
+
+  const missing = getAiFallbackMissingTargets(metadata);
+  if (!missing.length) {
+    return {
+      metadata,
+      info:
+        'AI fallback skipped: the bibliographic fields requested by the current fallback policy are already present. ' +
+        'Use Test API connection in Settings to verify the saved key independently.',
+    };
+  }
+
+  const apiKey = await readStoredApiKey();
+  if (!apiKey) {
+    return {
+      metadata,
+      info: 'AI fallback skipped: save an API key in Settings. Original metadata retained.',
+    };
+  }
+
+  const result = await runAiFallback(
+    {
+      html: snapshot.metadataHtml ?? snapshot.html,
+      pageTitle: snapshot.title,
+      pageUrl: snapshot.metadataUrl ?? snapshot.url,
+      metadata,
+    },
+    { provider: settings.aiProvider, apiKey },
+  );
+
+  const providerName = settings.aiProvider === 'openai' ? 'OpenAI' : 'Anthropic';
+  const filled = result.filledFields.length
+    ? `AI fallback (${providerName}) filled: ${result.filledFields.join(', ')}.`
+    : `AI fallback (${providerName}) did not find additional supported metadata.`;
+  const warnings = result.warnings.length ? ` ${result.warnings.join(' ')}` : '';
+
+  return { metadata: result.metadata, info: `${filled}${warnings} Review AI-assisted fields before citing.` };
 }
 
 demoButton.addEventListener('click', () => {
@@ -585,13 +638,57 @@ inspectButton.addEventListener('click', async () => {
 
     if (current !== requestId) return;
 
+    let aiInfo = '';
+    try {
+      const aiSettings = await readSettings();
+      const aiMissingTargets = getAiFallbackMissingTargets(metadata);
+      if (aiSettings.aiEnabled && aiMissingTargets.length) {
+        render({
+          status: 'loading',
+          message: `Missing metadata (${aiMissingTargets.join(', ')}). Recovering with ${aiSettings.aiProvider === 'openai' ? 'OpenAI' : 'Anthropic'}…`,
+        });
+      }
+
+      const doiBeforeAi = metadata.doi;
+      const aiResult = await applyAiFallback(metadata, snapshot);
+      metadata = aiResult.metadata;
+      aiInfo = aiResult.info;
+
+      // If AI recovered a DOI that the deterministic parser missed, allow
+      // Crossref to fill remaining fields without overwriting existing values.
+      if (!doiBeforeAi && metadata.doi) {
+        const latestSettings = await readSettings();
+        if (latestSettings.crossrefEnabled) {
+          render({
+            status: 'loading',
+            message: 'AI recovered a DOI. Checking Crossref for remaining metadata…',
+          });
+          const crossrefAfterAi = await enrichWithCrossref(metadata, metadata.doi);
+          if (crossrefAfterAi.ok) {
+            metadata = crossrefAfterAi.metadata;
+            aiInfo += ` Crossref after AI DOI: ${formatCrossrefReport(
+              crossrefAfterAi.report.filled,
+              crossrefAfterAi.report.conflicts,
+            )}`;
+          } else {
+            aiInfo += ` Crossref could not verify the AI-recovered DOI: ${crossrefAfterAi.error.message}.`;
+          }
+        }
+      }
+    } catch (error) {
+      // AI is an optional fallback: provider errors never discard the parsed data.
+      aiInfo = `AI fallback could not run: ${error instanceof Error ? error.message : String(error)}. Original metadata retained.`;
+    }
+
+    if (current !== requestId) return;
+
     const captureInfo =
       `HTML captured: ${snapshot.html.length} characters` +
       `${snapshot.truncated ? ' (truncated)' : ''}.` +
       (snapshot.metadataHtml
         ? ' Citation metadata read from the arXiv abstract page.'
         : '') +
-      ` ${crossrefInfo}`;
+      ` ${crossrefInfo} ${aiInfo}`;
 
     render(
       {

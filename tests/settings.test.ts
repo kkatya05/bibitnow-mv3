@@ -1,3 +1,4 @@
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_SETTINGS,
@@ -9,6 +10,7 @@ import {
   writeSettings,
   storeApiKey,
   hasStoredApiKey,
+  readStoredApiKey,
   removeApiKey,
 } from '../src/core/settings';
 
@@ -135,8 +137,10 @@ describe('extension options', () => {
     expect(data[API_KEY_STORAGE_KEY]).toBe('secret-key');
 
     await expect(hasStoredApiKey()).resolves.toBe(true);
+    await expect(readStoredApiKey()).resolves.toBe('secret-key');
 
     await removeApiKey();
+    await expect(readStoredApiKey()).resolves.toBeUndefined();
 
     expect(data[API_KEY_STORAGE_KEY]).toBeUndefined();
 

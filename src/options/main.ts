@@ -5,11 +5,13 @@ import {
   writeSettings,
   hasStoredApiKey,
   storeApiKey,
+  readStoredApiKey,
   removeApiKey,
   type AiProvider,
   type ExtensionSettings,
 } from '../core/settings';
 import { CITATION_FORMATS, type CitationFormat } from '../popup/citation-formats';
+import { testAiProviderConnection } from '../ai/service';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Settings mount point missing');
@@ -64,11 +66,11 @@ app.innerHTML = `
     <div class="section-title">
       <div class="title-row">
         <h2>AI-assisted extraction</h2>
-        <span class="coming-soon">Not connected yet</span>
+        <span class="optional-tag">Optional</span>
       </div>
       <p>
-        These are preferences for the future AI module.
-        Changing them does not enable AI requests today.
+        Recover missing bibliographic information after normal extraction and
+        Crossref enrichment. AI does not replace existing values.
       </p>
     </div>
 
@@ -76,7 +78,10 @@ app.innerHTML = `
       <span>
         <strong>Enable AI fallback</strong>
         <small>
-          Preference for future metadata recovery when ordinary extraction is incomplete
+          When enabled, a short page-text excerpt (up to 12,000 characters),
+          page URL, page title and extracted metadata are sent when title,
+          authors or year are missing, or when DOI/publication venue is absent
+          (publisher for books).
         </small>
       </span>
       <input id="ai-enabled" type="checkbox" />
@@ -103,18 +108,26 @@ app.innerHTML = `
       />
       <button id="save-key" type="button" class="secondary">Save key</button>
       <button id="remove-key" type="button" class="danger">Remove key</button>
+      <button id="test-ai" type="button" class="secondary">Test API connection</button>
     </div>
+    <p class="hint">
+      The connection test sends a small synthetic request (not the active page)
+      and may incur a small provider API charge.
+    </p>
 
     <p class="warning">
-      Security notice: a key saved in chrome.storage.local is local to this
-      Chrome profile but is not encrypted or protected like a password vault.
-      Avoid shared or untrusted computers. Never put keys in your repository.
-      No key is ever sent by this settings page.
+      Security notice: a key saved in chrome.storage.local is not encrypted.
+      The browser extension sends it directly to the selected provider, so anyone
+      with access to this browser profile or its extension tools may retrieve it.
+      Use a dedicated API key with spending limits; a server-side proxy is safer
+      for public distribution. Never put keys in your repository.
     </p>
 
     <p class="hint">
-      When the AI module is implemented, it must ask for permission before
-      transmitting article content to an external provider.
+      Enabling AI fallback is your opt-in to this transfer. The extension sends
+      only a cleaned text excerpt and extracted citation metadata, not the raw HTML.
+      Requests are made from the extension popup; the page's scripts are not sent.
+      Provider API usage may incur charges under your provider account.
     </p>
   </section>
 
@@ -136,6 +149,7 @@ const keyInput = document.querySelector<HTMLInputElement>('#api-key');
 const keyState = document.querySelector<HTMLElement>('#key-state');
 const saveKey = document.querySelector<HTMLButtonElement>('#save-key');
 const removeKey = document.querySelector<HTMLButtonElement>('#remove-key');
+const testAi = document.querySelector<HTMLButtonElement>('#test-ai');
 const save = document.querySelector<HTMLButtonElement>('#save-settings');
 const reset = document.querySelector<HTMLButtonElement>('#reset-settings');
 const feedback = document.querySelector<HTMLElement>('#feedback');
@@ -149,6 +163,7 @@ if (
   !keyState ||
   !saveKey ||
   !removeKey ||
+  !testAi ||
   !save ||
   !reset ||
   !feedback
@@ -213,7 +228,7 @@ save.addEventListener('click', async () => {
     await writeSettings(readForm());
 
     showFeedback(
-      'Preferences saved. Crossref will run automatically when enabled and a DOI is found.',
+      'Preferences saved. AI runs only when enabled and key bibliographic fields are missing.',
     );
   } catch (error) {
     showFeedback(`Could not save preferences: ${String(error)}`, true);
@@ -242,10 +257,52 @@ saveKey.addEventListener('click', async () => {
     await refreshKeyState();
 
     showFeedback(
-      'API key saved locally. AI requests are still not implemented.',
+      'API key saved locally. AI fallback is available when enabled and key bibliographic fields are missing.',
     );
   } catch (error) {
     showFeedback(`Could not save API key: ${String(error)}`, true);
+  }
+});
+
+
+testAi.addEventListener('click', async () => {
+  if (!provider || !keyInput || !testAi) return;
+
+  const typedKey = keyInput.value.trim();
+  testAi.disabled = true;
+  showFeedback(
+    'Sending a small connection-test request to the selected AI provider…',
+  );
+
+  try {
+    const apiKey = typedKey || (await readStoredApiKey());
+    if (!apiKey) {
+      throw new Error(
+        'No API key found. Paste a key and click Test API connection, or save it first.',
+      );
+    }
+
+    const selectedProvider = provider.value as AiProvider;
+    await testAiProviderConnection({ provider: selectedProvider, apiKey });
+
+    const providerName =
+      selectedProvider === 'openai' ? 'OpenAI' : 'Anthropic';
+    showFeedback(
+      `${providerName} API connection successful. The key, endpoint and model ` +
+        `responded correctly. No page content was sent.` +
+        (
+          typedKey
+            ? ' This typed key is not saved yet; click Save key to store it.'
+            : ''
+        ),
+    );
+  } catch (error) {
+    showFeedback(
+      `AI connection test failed: ${error instanceof Error ? error.message : String(error)}`,
+      true,
+    );
+  } finally {
+    testAi.disabled = false;
   }
 });
 

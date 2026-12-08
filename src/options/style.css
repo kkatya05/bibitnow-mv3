@@ -11,7 +11,7 @@ body { margin: 0; background: #f5f7fb; color: #1c2a43; font: 14px/1.5 system-ui,
 .section-title h1, .section-title h2 { font-size: 19px; margin: 0 0 5px; }
 .section-title p, .hint { margin: 0; color: #67758b; font-size: 13px; }
 .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.coming-soon { display: inline-flex; padding: 3px 9px; border-radius: 100px; background: #f1e9d8; color: #8d5b16; font-size: 11px; font-weight: 700; }
+.optional-tag { display: inline-flex; padding: 3px 9px; border-radius: 100px; background: #f1e9d8; color: #8d5b16; font-size: 11px; font-weight: 700; }
 .field-label { display: block; font-size: 13px; font-weight: 650; color: #465777; margin: 14px 0 7px; }
 select, input[type="password"] { border: 1px solid #cad6e5; border-radius: 9px; padding: 11px 12px; background: #fcfdff; color: #1c2a43; font: inherit; }
 select { min-width: 220px; }
@@ -24,6 +24,7 @@ select:focus-visible, input:focus-visible, button:focus-visible { outline: 3px s
 .key-heading { display: flex; justify-content: space-between; align-items: baseline; }
 #key-state { color: #64748b; font-size: 12px; }
 .key-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.key-row button { white-space: nowrap; }
 .key-row input { min-width: 220px; flex: 1; }
 button { padding: 10px 14px; background: #193e7c; color: #fff; border: 0; border-radius: 9px; font: inherit; font-weight: 650; cursor: pointer; }
 button.secondary { background: #e7eef9; color: #193e7c; }
