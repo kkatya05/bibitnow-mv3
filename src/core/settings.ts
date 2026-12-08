@@ -1,3 +1,4 @@
+
 import type { CitationFormat } from '../popup/citation-formats';
 
 export const SETTINGS_KEY = 'bibitnow.settings.v1';
@@ -76,7 +77,14 @@ export async function hasStoredApiKey(): Promise<boolean> {
   );
 }
 
-/** Never log, prefill in a form, or send this value to a remote service. */
+/** Read the saved key only for an explicitly enabled AI request. */
+export async function readStoredApiKey(): Promise<string | undefined> {
+  const result = await chrome.storage.local.get(API_KEY_STORAGE_KEY);
+  const value = result[API_KEY_STORAGE_KEY];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+/** Never log or prefill this value; send it only in the selected provider API authentication header. */
 export async function storeApiKey(value: string): Promise<void> {
   const key = value.trim();
 
