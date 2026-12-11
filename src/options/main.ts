@@ -40,6 +40,20 @@ app.innerHTML = `
 
   <section class="panel">
     <div class="section-title">
+      <h2>Developer tools</h2>
+      <p>Show internal test actions and diagnostic details in the popup.</p>
+    </div>
+    <label class="switch-row" for="developer-mode-enabled">
+      <span>
+        <strong>Enable developer testing</strong>
+        <small>Reveals test buttons and debug information. Disabled by default.</small>
+      </span>
+      <input id="developer-mode-enabled" type="checkbox" />
+    </label>
+  </section>
+
+  <section class="panel">
+    <div class="section-title">
       <h2>Crossref metadata enrichment</h2>
       <p>
         Automatically complete citation metadata using the article DOI.
@@ -144,6 +158,9 @@ const format = document.querySelector<HTMLSelectElement>('#export-format');
 const enabled = document.querySelector<HTMLInputElement>('#ai-enabled');
 const crossrefEnabled =
   document.querySelector<HTMLInputElement>('#crossref-enabled');
+const developerMode =
+  document.querySelector<HTMLInputElement>('#developer-mode-enabled');
+const DEVELOPER_MODE_KEY = 'bibitnow.developerMode.enabled';
 const provider = document.querySelector<HTMLSelectElement>('#ai-provider');
 const keyInput = document.querySelector<HTMLInputElement>('#api-key');
 const keyState = document.querySelector<HTMLElement>('#key-state');
@@ -158,6 +175,7 @@ if (
   !format ||
   !enabled ||
   !crossrefEnabled ||
+  !developerMode ||
   !provider ||
   !keyInput ||
   !keyState ||
@@ -215,6 +233,8 @@ async function refreshKeyState(): Promise<void> {
 async function initialize(): Promise<void> {
   try {
     showPreferences(await readSettings());
+    const developerPrefs = await chrome.storage.local.get(DEVELOPER_MODE_KEY);
+    developerMode.checked = developerPrefs[DEVELOPER_MODE_KEY] === true;
     await refreshKeyState();
   } catch (error) {
     showFeedback(`Could not load preferences: ${String(error)}`, true);
@@ -226,6 +246,7 @@ async function initialize(): Promise<void> {
 save.addEventListener('click', async () => {
   try {
     await writeSettings(readForm());
+    await chrome.storage.local.set({ [DEVELOPER_MODE_KEY]: developerMode.checked });
 
     showFeedback(
       'Preferences saved. AI runs only when enabled and key bibliographic fields are missing.',
@@ -238,6 +259,8 @@ save.addEventListener('click', async () => {
 reset.addEventListener('click', async () => {
   try {
     await writeSettings(DEFAULT_SETTINGS);
+    developerMode.checked = false;
+    await chrome.storage.local.set({ [DEVELOPER_MODE_KEY]: false });
     showPreferences(DEFAULT_SETTINGS);
 
     showFeedback(
