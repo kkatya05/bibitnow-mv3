@@ -46,3 +46,13 @@ a[hidden] { display: none; }
 .dev-tools .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
 .dev-tools button { font-size: 12px; }
 footer { border-top: 1px solid #e1e8f2; padding-top: 9px; color: #75839a; font-size: 11px; }
+
+/* Keep the primary export actions above optional, expandable information. */
+#citation-format { flex: 1; }
+.citation-workspace > .primary-actions { margin: 8px 0 10px; }
+.disclosure, .debug-info { border-top: 1px solid #edf1f7; padding-top: 9px; margin-top: 9px; }
+.disclosure > summary, .debug-info > summary { cursor: pointer; color: #53647b; font-size: 12px; font-weight: 650; }
+.disclosure[open] > summary { margin-bottom: 10px; }
+.debug-info { color: #64748b; font-size: 11px; }
+.debug-info p { overflow-wrap: anywhere; }
+.dev-tools[hidden] { display: none; }

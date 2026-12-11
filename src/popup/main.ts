@@ -53,8 +53,6 @@ app.innerHTML = `
       </select>
     </div>
 
-    <section id="details" aria-label="Citation fields"></section>
-
     <div class="primary-actions">
       <button id="copy-citation" type="button" disabled>Copy citation</button>
       <button id="download-citation" type="button" class="secondary" disabled>
@@ -62,9 +60,14 @@ app.innerHTML = `
       </button>
     </div>
 
+    <details id="metadata-details" class="disclosure">
+      <summary>Metadata fields and citation preview</summary>
+      <section id="details" aria-label="Citation fields"></section>
+    </details>
+
     <div class="source-actions">
       <a id="source-link" hidden target="_blank" rel="noopener noreferrer">
-        Open source
+        Open canonical source
       </a>
       <a id="scholar-link" hidden target="_blank" rel="noopener noreferrer">
         Search Google Scholar
@@ -88,7 +91,7 @@ app.innerHTML = `
     </button>
   </section>
 
-  <details class="dev-tools">
+  <details class="dev-tools" id="developer-tools" hidden>
     <summary>Developer testing</summary>
     <div class="actions">
       <button id="demo" class="secondary" type="button">
@@ -172,11 +175,25 @@ if (
 }
 
 const formatStorageKey = 'bibitnow.popup.format';
+const developerModeStorageKey = 'bibitnow.developerMode.enabled';
+let developerModeEnabled = false;
+
+async function initializeDeveloperMode(): Promise<void> {
+  try {
+    const stored = await chrome.storage.local.get(developerModeStorageKey);
+    developerModeEnabled = stored[developerModeStorageKey] === true;
+    const developerTools = document.querySelector<HTMLElement>('#developer-tools');
+    if (developerTools) developerTools.hidden = !developerModeEnabled;
+  } catch {
+    developerModeEnabled = false;
+  }
+}
 
 let selectedFormat: CitationFormat = 'bibtex';
 let previewText = '';
 
 let displayedMetadata: Metadata | null = null;
+let activePageUrl = '';
 let savedRecords: SavedRecord[] = [];
 let busyStorage = false;
 
@@ -205,7 +222,20 @@ function updatePreviewActions(): void {
       // Invalid page URLs are not navigable.
     }
 
-    sourceLink.hidden = !sourceUrl;
+    const normalizePageUrl = (value: string): string => {
+      try {
+        const normalized = new URL(value);
+        normalized.hash = '';
+        if (normalized.pathname.length > 1 && normalized.pathname.endsWith('/')) normalized.pathname = normalized.pathname.slice(0, -1);
+        return normalized.href;
+      } catch {
+        return value;
+      }
+    };
+    // The active page is already open. Offer this link only when metadata
+    // points to a different canonical/source URL (for example an abstract page).
+    sourceLink.hidden = !sourceUrl || !activePageUrl ||
+      normalizePageUrl(sourceUrl.href) === normalizePageUrl(activePageUrl);
 
     if (sourceUrl) sourceLink.href = sourceUrl.href;
 
@@ -368,10 +398,15 @@ function render(state: PopupState, captureInfo?: string): void {
 
     details.append(list, previewLabel, preview);
 
-    if (captureInfo) {
+    if (captureInfo && developerModeEnabled) {
+      const debug = document.createElement('details');
+      debug.className = 'debug-info';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Debug details';
       const info = document.createElement('p');
       info.textContent = captureInfo;
-      details.append(info);
+      debug.append(summary, info);
+      details.append(debug);
     }
   }
 
@@ -592,6 +627,7 @@ inspectButton.addEventListener('click', async () => {
     if (tab?.id === undefined) {
       throw new Error('No active tab is available.');
     }
+    activePageUrl = tab.url ?? '';
 
     const response: unknown = await chrome.runtime.sendMessage({
       type: CAPTURE_REQUEST,
@@ -790,6 +826,8 @@ exportButton.addEventListener('click', async () => {
     renderSavedRecords();
   }
 });
+
+void initializeDeveloperMode();
 
 void refreshSavedRecords().catch((error: unknown) => {
   showStorageMessage(`Could not read saved citations: ${String(error)}`);
