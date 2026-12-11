@@ -53,14 +53,17 @@ app.innerHTML = `
       </select>
     </div>
 
-    <section id="details" aria-label="Citation fields"></section>
-
     <div class="primary-actions">
       <button id="copy-citation" type="button" disabled>Copy citation</button>
       <button id="download-citation" type="button" class="secondary" disabled>
         Download file
       </button>
     </div>
+
+    <details id="metadata-details" class="disclosure">
+      <summary>Metadata fields and citation preview</summary>
+      <section id="details" aria-label="Citation fields"></section>
+    </details>
 
     <div class="source-actions">
       <a id="source-link" hidden target="_blank" rel="noopener noreferrer">
@@ -88,7 +91,7 @@ app.innerHTML = `
     </button>
   </section>
 
-  <details class="dev-tools">
+  <details class="dev-tools" id="developer-tools" hidden>
     <summary>Developer testing</summary>
     <div class="actions">
       <button id="demo" class="secondary" type="button">
@@ -172,6 +175,19 @@ if (
 }
 
 const formatStorageKey = 'bibitnow.popup.format';
+const developerModeStorageKey = 'bibitnow.developerMode.enabled';
+let developerModeEnabled = false;
+
+async function initializeDeveloperMode(): Promise<void> {
+  try {
+    const stored = await chrome.storage.local.get(developerModeStorageKey);
+    developerModeEnabled = stored[developerModeStorageKey] === true;
+    const developerTools = document.querySelector<HTMLElement>('#developer-tools');
+    if (developerTools) developerTools.hidden = !developerModeEnabled;
+  } catch {
+    developerModeEnabled = false;
+  }
+}
 
 let selectedFormat: CitationFormat = 'bibtex';
 let previewText = '';
@@ -368,10 +384,15 @@ function render(state: PopupState, captureInfo?: string): void {
 
     details.append(list, previewLabel, preview);
 
-    if (captureInfo) {
+    if (captureInfo && developerModeEnabled) {
+      const debug = document.createElement('details');
+      debug.className = 'debug-info';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Debug details';
       const info = document.createElement('p');
       info.textContent = captureInfo;
-      details.append(info);
+      debug.append(summary, info);
+      details.append(debug);
     }
   }
 
@@ -790,6 +811,8 @@ exportButton.addEventListener('click', async () => {
     renderSavedRecords();
   }
 });
+
+void initializeDeveloperMode();
 
 void refreshSavedRecords().catch((error: unknown) => {
   showStorageMessage(`Could not read saved citations: ${String(error)}`);
