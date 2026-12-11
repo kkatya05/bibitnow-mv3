@@ -234,7 +234,9 @@ async function initialize(): Promise<void> {
   try {
     showPreferences(await readSettings());
     const developerPrefs = await chrome.storage.local.get(DEVELOPER_MODE_KEY);
-    developerMode.checked = developerPrefs[DEVELOPER_MODE_KEY] === true;
+    if (developerMode) {
+      developerMode.checked = developerPrefs[DEVELOPER_MODE_KEY] === true;
+    }
     await refreshKeyState();
   } catch (error) {
     showFeedback(`Could not load preferences: ${String(error)}`, true);
