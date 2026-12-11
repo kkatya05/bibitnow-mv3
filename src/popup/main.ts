@@ -67,7 +67,7 @@ app.innerHTML = `
 
     <div class="source-actions">
       <a id="source-link" hidden target="_blank" rel="noopener noreferrer">
-        Open source
+        Open canonical source
       </a>
       <a id="scholar-link" hidden target="_blank" rel="noopener noreferrer">
         Search Google Scholar
@@ -193,6 +193,7 @@ let selectedFormat: CitationFormat = 'bibtex';
 let previewText = '';
 
 let displayedMetadata: Metadata | null = null;
+let activePageUrl = '';
 let savedRecords: SavedRecord[] = [];
 let busyStorage = false;
 
@@ -221,7 +222,20 @@ function updatePreviewActions(): void {
       // Invalid page URLs are not navigable.
     }
 
-    sourceLink.hidden = !sourceUrl;
+    const normalizePageUrl = (value: string): string => {
+      try {
+        const normalized = new URL(value);
+        normalized.hash = '';
+        if (normalized.pathname.length > 1) normalized.pathname = normalized.pathname.replace(/\\/$/, '');
+        return normalized.href;
+      } catch {
+        return value;
+      }
+    };
+    // The active page is already open. Offer this link only when metadata
+    // points to a different canonical/source URL (for example an abstract page).
+    sourceLink.hidden = !sourceUrl || !activePageUrl ||
+      normalizePageUrl(sourceUrl.href) === normalizePageUrl(activePageUrl);
 
     if (sourceUrl) sourceLink.href = sourceUrl.href;
 
@@ -613,6 +627,7 @@ inspectButton.addEventListener('click', async () => {
     if (tab?.id === undefined) {
       throw new Error('No active tab is available.');
     }
+    activePageUrl = tab.url ?? '';
 
     const response: unknown = await chrome.runtime.sendMessage({
       type: CAPTURE_REQUEST,
