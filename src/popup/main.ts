@@ -226,7 +226,7 @@ function updatePreviewActions(): void {
       try {
         const normalized = new URL(value);
         normalized.hash = '';
-        if (normalized.pathname.length > 1) normalized.pathname = normalized.pathname.replace(/\/$/, '');
+        if (normalized.pathname.length > 1 && normalized.pathname.endsWith('/')) normalized.pathname = normalized.pathname.slice(0, -1);
         return normalized.href;
       } catch {
         return value;
